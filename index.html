@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>复利计算器 — 可视化复利的威力</title>
+<style>
+:root {
+  --bg-primary: #0D1B2A;
+  --bg-secondary: #1B2838;
+  --bg-card: #162230;
+  --bg-card-hover: #1A2B3D;
+  --border-color: #2A3F55;
+  --text-primary: #E8ECF1;
+  --text-secondary: #8A9BB5;
+  --text-muted: #5A6F88;
+  --accent-gold: #D4A843;
+  --accent-gold-dim: rgba(212,168,67,0.15);
+  --accent-green: #2ECC71;
+  --accent-green-dim: rgba(46,204,113,0.12);
+  --accent-coral: #E74C3C;
+  --accent-coral-dim: rgba(231,76,60,0.12);
+  --accent-blue: #3498DB;
+  --accent-blue-dim: rgba(52,152,219,0.12);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.2);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px;
+  min-height: 100vh;
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 32px;
+  padding: 24px 0;
+  position: relative;
+}
+
+.app-header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+}
+
+.app-title {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent-gold), #F0D78C, var(--accent-gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+
+.app-subtitle {
+  font-size: 15px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.main-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.3s;
+}
+
+.card:hover {
+  border-color: rgba(212,168,67,0.3);
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title .icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.param-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.param-tab {
+  flex: 1;
+  padding: 10px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  text-align: center;
+}
+
+.param-tab:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.param-tab.active {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: var(--accent-gold-dim);
+}
+
+.param-tab .tab-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.param-tab .tab-close {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-coral);
+  color: white;
+  font-size: 11px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  line-height: 1;
+}
+
+.param-tab.removable .tab-close {
+  display: flex;
+}
+
+.add-param-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.add-param-btn:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.add-param-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 14px;
+  padding-right: 50px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.form-input:focus {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px var(--accent-gold-dim);
+}
+
+.form-input::placeholder {
+  color: var(--text-muted);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 13px;
+}
+
+.form-unit {
+  position: absolute;
+  right: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.calc-btn {
+  width: 100%;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, var(--accent-gold), #C49A38);
+  color: #0D1B2A;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 4px 12px rgba(212,168,67,0.3);
+  margin-top: 8px;
+}
+
+.calc-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(212,168,67,0.4);
+}
+
+.calc-btn:active {
+  transform: translateY(0);
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.result-item {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-align: center;
+  border: 1px solid transparent;
+  transition: border-color 0.3s;
+}
+
+.result-item.gold {
+  border-color: rgba(212,168,67,0.25);
+}
+
+.result-item.green {
+  border-color: rgba(46,204,113,0.25);
+}
+
+.result-item.blue {
+  border-color: rgba(52,152,219,0.25);
+}
+
+.result-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.result-value {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.result-value.gold { color: var(--accent-gold); }
+.result-value.green { color: var(--accent-green); }
+.result-value.blue { color: var(--accent-blue); }
+
+.result-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.chart-container {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-canvas-wrap {
+  position: relative;
+  width: 100%;
+  padding: 20px;
+}
+
+#chartCanvas {
+  width: 100%;
+  height: 420px;
+  display: block;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 0 20px 16px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-line {
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.legend-line.dashed {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--text-muted) 0px,
+    var(--text-muted) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  height: 2px;
+}
+
+.milestones-card .milestone-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.milestone-item {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+}
+
+.milestone-year {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.milestone-amount {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--accent-gold);
+}
+
+.milestone-growth {
+  font-size: 11px;
+  color: var(--accent-green);
+  margin-top: 2px;
+}
+
+.tooltip {
+  position: absolute;
+  background: rgba(13,27,42,0.95);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-primary);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+}
+
+.tooltip.visible { opacity: 1; }
+
+.tooltip-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  line-height: 1.6;
+}
+
+.tooltip-color {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeInUp 0.4s ease-out forwards;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212,168,67,0); }
+  50% { box-shadow: 0 0 12px 2px rgba(212,168,67,0.15); }
+}
+
+.result-item.highlight {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@media (max-width: 1024px) {
+  .main-layout {
+    grid-template-columns: 1fr;
+  }
+  .results-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .app-container { padding: 16px; }
+  .app-title { font-size: 28px; }
+  .form-row { grid-template-columns: 1fr; }
+  .results-grid { grid-template-columns: 1fr; }
+  #chartCanvas { height: 300px; }
+  .chart-legend { gap: 10px; }
+  .milestones-card .milestone-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app-container">
+  <header class="app-header">
+    <h1 class="app-title">复利计算器</h1>
+    <p class="app-subtitle">可视化复利的威力，让时间成为你的朋友</p>
+  </header>
+
+  <div class="main-layout">
+    <aside class="left-panel">
+      <div class="card">
+        <div class="card-title">
+          <span class="icon" style="background:var(--accent-gold-dim);color:var(--accent-gold);">¥</span>
+          投资参数
+        </div>
+        <div class="param-tabs" id="paramTabs"></div>
+        <form id="paramForm" autocomplete="off">
+          <div class="form-group">
+            <label class="form-label">初始本金</label>
+            <div class="form-input-wrap">
+              <input type="number" class="form-input" id="principal" placeholder="例如 100000" min="0" step="1000">
+              <span class="form-unit">元</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">年化收益率</label>
+              <div class="form-input-wrap">
+                <input type="number" class="form-input" id="annualRate" placeholder="例如 8" min="-50" max="100" step="0.1">
+                <span class="form-unit">%</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">投资年限</label>
+              <div class="form-input-wrap">
+                <input type="number" class="form-input" id="years" placeholder="例如 30" min="1" max="100" step="1">
+                <span class="form-unit">年</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">每月定投（可选）</label>
+            <div class="form-input-wrap">
+              <input type="number" class="form-input" id="monthlyInvest" placeholder="不填则无定投" min="0" step="100">
+              <span class="form-unit">元/月</span>
+            </div>
+          </div>
+          <button type="submit" class="calc-btn">开始计算</button>
+        </form>
+      </div>
+
+      <div class="card" id="resultsCard" style="display:none;">
+        <div class="card-title">
+          <span class="icon" style="background:var(--accent-green-dim);color:var(--accent-green);">✦</span>
+          计算结果
+        </div>
+        <div id="resultsContent"></div>
+      </div>
+    </aside>
+
+    <main class="right-panel">
+      <div class="chart-container">
+        <div class="chart-canvas-wrap">
+          <canvas id="chartCanvas"></canvas>
+          <div class="tooltip" id="chartTooltip"></div>
+        </div>
+        <div class="chart-legend" id="chartLegend"></div>
+      </div>
+
+      <div class="card milestones-card" id="milestonesCard" style="display:none;">
+        <div class="card-title">
+          <span class="icon" style="background:var(--accent-gold-dim);color:var(--accent-gold);">★</span>
+          关键节点
+        </div>
+        <div class="milestone-list" id="milestonesList"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function() {
+  var GROUP_COLORS = [
+    { main: '#D4A843', dim: 'rgba(212,168,67,0.15)', name: '方案一' },
+    { main: '#2ECC71', dim: 'rgba(46,204,113,0.12)', name: '方案二' },
+    { main: '#3498DB', dim: 'rgba(52,152,219,0.12)', name: '方案三' }
+  ];
+  var MAX_GROUPS = 3;
+
+  var paramGroups = [];
+  var results = [];
+  var activeGroupIndex = 0;
+  var animationId = null;
+
+  var canvas = document.getElementById('chartCanvas');
+  var ctx = canvas.getContext('2d');
+  var tooltip = document.getElementById('chartTooltip');
+
+  var form = document.getElementById('paramForm');
+  var principalInput = document.getElementById('principal');
+  var annualRateInput = document.getElementById('annualRate');
+  var yearsInput = document.getElementById('years');
+  var monthlyInvestInput = document.getElementById('monthlyInvest');
+
+  function init() {
+    addGroup();
+    bindEvents();
+    resizeCanvas();
+    drawEmptyChart();
+  }
+
+  function addGroup() {
+    if (paramGroups.length >= MAX_GROUPS) return;
+    var idx = paramGroups.length;
+    paramGroups.push({
+      id: Date.now(),
+      label: GROUP_COLORS[idx].name,
+      principal: '',
+      annualRate: '',
+      years: '',
+      monthlyInvest: ''
+    });
+    activeGroupIndex = idx;
+    renderTabs();
+    loadGroupInputs(idx);
+  }
+
+  function removeGroup(index) {
+    if (paramGroups.length <= 1) return;
+    paramGroups.splice(index, 1);
+    if (results.length > index) results.splice(index, 1);
+    if (activeGroupIndex >= paramGroups.length) {
+      activeGroupIndex = paramGroups.length - 1;
+    }
+    renderTabs();
+    loadGroupInputs(activeGroupIndex);
+    if (results.length > 0) {
+      renderResults();
+      drawChart();
+    } else {
+      drawEmptyChart();
+    }
+  }
+
+  function renderTabs() {
+    var container = document.getElementById('paramTabs');
+    var html = '';
+    for (var i = 0; i < paramGroups.length; i++) {
+      var c = GROUP_COLORS[i];
+      var cls = 'param-tab' + (i === activeGroupIndex ? ' active' : '') + (paramGroups.length > 1 ? ' removable' : '');
+      html += '<div class="' + cls + '" data-index="' + i + '">';
+      html += '<span class="tab-dot" style="background:' + c.main + '"></span>';
+      html += c.name;
+      if (paramGroups.length > 1) {
+        html += '<span class="tab-close" data-remove="' + i + '">&times;</span>';
+      }
+      html += '</div>';
+    }
+    if (paramGroups.length < MAX_GROUPS) {
+      html += '<button class="add-param-btn" id="addParamBtn">+ 添加对比</button>';
+    } else {
+      html += '<button class="add-param-btn" id="addParamBtn" disabled>已达上限</button>';
+    }
+    container.innerHTML = html;
+
+    var tabs = container.querySelectorAll('.param-tab');
+    tabs.forEach(function(tab) {
+      tab.addEventListener('click', function(e) {
+        if (e.target.classList.contains('tab-close')) return;
+        var idx = parseInt(this.getAttribute('data-index'));
+        saveCurrentGroupInputs();
+        activeGroupIndex = idx;
+        renderTabs();
+        loadGroupInputs(idx);
+      });
+    });
+
+    var closeBtns = container.querySelectorAll('.tab-close');
+    closeBtns.forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var idx = parseInt(this.getAttribute('data-remove'));
+        removeGroup(idx);
+      });
+    });
+
+    var addBtn = document.getElementById('addParamBtn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function() {
+        saveCurrentGroupInputs();
+        addGroup();
+      });
+    }
+  }
+
+  function saveCurrentGroupInputs() {
+    var g = paramGroups[activeGroupIndex];
+    if (!g) return;
+    g.principal = principalInput.value;
+    g.annualRate = annualRateInput.value;
+    g.years = yearsInput.value;
+    g.monthlyInvest = monthlyInvestInput.value;
+  }
+
+  function loadGroupInputs(index) {
+    var g = paramGroups[index];
+    if (!g) return;
+    principalInput.value = g.principal;
+    annualRateInput.value = g.annualRate;
+    yearsInput.value = g.years;
+    monthlyInvestInput.value = g.monthlyInvest;
+  }
+
+  function bindEvents() {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      calculate();
+    });
+
+    window.addEventListener('resize', function() {
+      resizeCanvas();
+      if (results.length > 0) drawChart();
+      else drawEmptyChart();
+    });
+
+    canvas.addEventListener('mousemove', handleCanvasHover);
+    canvas.addEventListener('mouseleave', function() {
+      tooltip.classList.remove('visible');
+      if (results.length > 0) drawChart();
+    });
+  }
+
+  function calculate() {
+    saveCurrentGroupInputs();
+    results = [];
+
+    for (var i = 0; i < paramGroups.length; i++) {
+      var g = paramGroups[i];
+      var p = parseFloat(g.principal);
+      var r = parseFloat(g.annualRate);
+      var y = parseInt(g.years);
+      var m = parseFloat(g.monthlyInvest) || 0;
+
+      if (isNaN(p) || p < 0 || isNaN(r) || r < -50 || r > 100 || isNaN(y) || y < 1) {
+        continue;
+      }
+
+      var yearlyData = [];
+      for (var t = 0; t <= y; t++) {
+        var amount, principalOnly;
+        if (m > 0) {
+          var mr = r / 100 / 12;
+          var totalMonths = t * 12;
+          amount = p * Math.pow(1 + mr, totalMonths) + m * (Math.pow(1 + mr, totalMonths) - 1) / Math.max(mr, 1e-10);
+          principalOnly = p + m * totalMonths;
+        } else {
+          amount = p * Math.pow(1 + r / 100, t);
+          principalOnly = p;
+        }
+        yearlyData.push({ year: t, amount: amount, principalOnly: principalOnly });
+      }
+
+      var lastData = yearlyData[yearlyData.length - 1];
+      var totalPrincipal = m > 0 ? p + m * y * 12 : p;
+      var doublingYears = r > 0 ? Math.ceil(Math.log(2) / Math.log(1 + r / 100) * 10) / 10 : Infinity;
+
+      results.push({
+        groupIndex: i,
+        finalAmount: lastData.amount,
+        totalProfit: lastData.amount - totalPrincipal,
+        totalPrincipal: totalPrincipal,
+        doublingYears: doublingYears,
+        yearlyData: yearlyData,
+        hasMonthly: m > 0,
+        principal: p,
+        annualRate: r,
+        years: y,
+        monthlyInvest: m
+      });
+    }
+
+    if (results.length > 0) {
+      renderResults();
+      renderMilestones();
+      resizeCanvas();
+      animateChart();
+    }
+  }
+
+  function formatMoney(n) {
+    if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
+    if (n >= 1e4) return (n / 1e4).toFixed(2) + ' 万';
+    return n.toFixed(2) + ' 元';
+  }
+
+  function formatMoneyShort(n) {
+    if (n >= 1e8) return (n / 1e8).toFixed(1) + '亿';
+    if (n >= 1e4) return (n / 1e4).toFixed(1) + '万';
+    return n.toFixed(0);
+  }
+
+  function renderResults() {
+    var card = document.getElementById('resultsCard');
+    var content = document.getElementById('resultsContent');
+    card.style.display = '';
+
+    var html = '';
+    for (var i = 0; i < results.length; i++) {
+      var res = results[i];
+      var colorIdx = Math.min(res.groupIndex, GROUP_COLORS.length - 1);
+      var c = GROUP_COLORS[colorIdx];
+      html += '<div style="margin-bottom:' + (i < results.length - 1 ? '16px' : '0') + '">';
+      html += '<div style="font-size:12px;color:' + c.main + ';font-weight:700;margin-bottom:10px;">' + c.name + '</div>';
+      html += '<div class="results-grid">';
+      html += '<div class="result-item gold highlight"><div class="result-label">最终金额</div><div class="result-value gold" data-target="' + res.finalAmount + '">' + formatMoney(res.finalAmount) + '</div></div>';
+      html += '<div class="result-item green"><div class="result-label">总收益</div><div class="result-value green" data-target="' + res.totalProfit + '">' + formatMoney(res.totalProfit) + '</div></div>';
+      html += '<div class="result-item blue"><div class="result-label">翻倍年限</div><div class="result-value blue">' + (res.doublingYears === Infinity ? '∞' : res.doublingYears + ' 年') + '</div></div>';
+      html += '</div>';
+      if (res.hasMonthly) {
+        html += '<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">总投入本金：' + formatMoney(res.totalPrincipal) + '</div>';
+      }
+      html += '</div>';
+    }
+    content.innerHTML = html;
+  }
+
+  function renderMilestones() {
+    var card = document.getElementById('milestonesCard');
+    var list = document.getElementById('milestonesList');
+    card.style.display = '';
+
+    var milestoneYears = [10, 20, 30];
+    var html = '';
+
+    for (var i = 0; i < results.length; i++) {
+      var res = results[i];
+      var colorIdx = Math.min(res.groupIndex, GROUP_COLORS.length - 1);
+      var c = GROUP_COLORS[colorIdx];
+      html += '<div style="margin-bottom:' + (i < results.length - 1 ? '12px' : '0') + '">';
+      html += '<div style="font-size:11px;color:' + c.main + ';font-weight:600;margin-bottom:6px;">' + c.name + '</div>';
+      html += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">';
+      for (var j = 0; j < milestoneYears.length; j++) {
+        var my = milestoneYears[j];
+        if (my > res.years) continue;
+        var dataAtYear = null;
+        for (var k = 0; k < res.yearlyData.length; k++) {
+          if (res.yearlyData[k].year === my) {
+            dataAtYear = res.yearlyData[k];
+            break;
+          }
+        }
+        if (!dataAtYear) continue;
+        var growth = ((dataAtYear.amount / dataAtYear.principalOnly - 1) * 100).toFixed(1);
+        html += '<div class="milestone-item">';
+        html += '<div class="milestone-year">' + my + '年后</div>';
+        html += '<div class="milestone-amount">' + formatMoneyShort(dataAtYear.amount) + '</div>';
+        html += '<div class="milestone-growth">+' + growth + '%</div>';
+        html += '</div>';
+      }
+      html += '</div></div>';
+    }
+    list.innerHTML = html;
+  }
+
+  function resizeCanvas() {
+    var wrap = canvas.parentElement;
+    var dpr = window.devicePixelRatio || 1;
+    var rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var chartPadding = { top: 30, right: 30, bottom: 50, left: 70 };
+
+  function drawEmptyChart() {
+    var w = canvas.getBoundingClientRect().width;
+    var h = canvas.getBoundingClientRect().height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = '#0D1B2A';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = 'rgba(138,155,181,0.3)';
+    ctx.font = '14px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('输入参数后点击「开始计算」查看收益增长曲线', w / 2, h / 2);
+  }
+
+  var chartDrawProgress = 0;
+
+  function animateChart() {
+    chartDrawProgress = 0;
+    if (animationId) cancelAnimationFrame(animationId);
+
+    function step() {
+      chartDrawProgress += 0.025;
+      if (chartDrawProgress > 1) chartDrawProgress = 1;
+      drawChart(chartDrawProgress);
+      if (chartDrawProgress < 1) {
+        animationId = requestAnimationFrame(step);
+      }
+    }
+    animationId = requestAnimationFrame(step);
+  }
+
+  function drawChart(progress) {
+    if (typeof progress === 'undefined') progress = 1;
+    var w = canvas.getBoundingClientRect().width;
+    var h = canvas.getBoundingClientRect().height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = '#0D1B2A';
+    ctx.fillRect(0, 0, w, h);
+
+    var plotX = chartPadding.left;
+    var plotY = chartPadding.top;
+    var plotW = w - chartPadding.left - chartPadding.right;
+    var plotH = h - chartPadding.top - chartPadding.bottom;
+
+    var maxAmount = 0;
+    var maxYears = 0;
+    for (var i = 0; i < results.length; i++) {
+      var last = results[i].yearlyData[results[i].yearlyData.length - 1];
+      if (last.amount > maxAmount) maxAmount = last.amount;
+      if (last.principalOnly > maxAmount) maxAmount = last.principalOnly;
+      if (results[i].years > maxYears) maxYears = results[i].years;
+    }
+    if (maxAmount === 0) maxAmount = 100;
+    maxAmount = maxAmount * 1.1;
+    if (maxYears === 0) maxYears = 30;
+
+    drawGrid(plotX, plotY, plotW, plotH, maxAmount, maxYears);
+
+    var milestoneYears = [10, 20, 30];
+    drawMilestoneLines(plotX, plotY, plotW, plotH, maxAmount, maxYears, milestoneYears);
+
+    for (var i = results.length - 1; i >= 0; i--) {
+      var res = results[i];
+      var colorIdx = Math.min(res.groupIndex, GROUP_COLORS.length - 1);
+      var c = GROUP_COLORS[colorIdx];
+
+      if (res.hasMonthly) {
+        drawCurve(plotX, plotY, plotW, plotH, maxAmount, maxYears, res.yearlyData, 'principalOnly', c.main, true, progress);
+      }
+      drawCurve(plotX, plotY, plotW, plotH, maxAmount, maxYears, res.yearlyData, 'amount', c.main, false, progress);
+
+      if (res.hasMonthly) {
+        drawGradientFill(plotX, plotY, plotW, plotH, maxAmount, maxYears, res.yearlyData, 'amount', c.main, progress);
+      }
+    }
+
+    drawMilestoneLabels(plotX, plotY, plotW, plotH, maxAmount, maxYears, milestoneYears);
+
+    renderLegend();
+  }
+
+  function drawGrid(x, y, w, h, maxAmount, maxYears) {
+    ctx.strokeStyle = 'rgba(42,63,85,0.5)';
+    ctx.lineWidth = 1;
+
+    var yTicks = 5;
+    for (var i = 0; i <= yTicks; i++) {
+      var yPos = y + h - (i / yTicks) * h;
+      ctx.beginPath();
+      ctx.moveTo(x, yPos);
+      ctx.lineTo(x + w, yPos);
+      ctx.stroke();
+
+      var val = (i / yTicks) * maxAmount;
+      ctx.fillStyle = 'rgba(138,155,181,0.6)';
+      ctx.font = '11px "SF Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(formatMoneyShort(val), x - 8, yPos);
+    }
+
+    var xStep = maxYears <= 10 ? 1 : maxYears <= 30 ? 5 : 10;
+    for (var yr = 0; yr <= maxYears; yr += xStep) {
+      var xPos = x + (yr / maxYears) * w;
+      ctx.beginPath();
+      ctx.moveTo(xPos, y);
+      ctx.lineTo(xPos, y + h);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(138,155,181,0.6)';
+      ctx.font = '11px "SF Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(yr + '年', xPos, y + h + 8);
+    }
+
+    ctx.strokeStyle = 'rgba(42,63,85,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x + w, y + h);
+    ctx.stroke();
+  }
+
+  function drawMilestoneLines(x, y, w, h, maxAmount, maxYears, milestoneYears) {
+    for (var i = 0; i < milestoneYears.length; i++) {
+      var my = milestoneYears[i];
+      if (my > maxYears) continue;
+      var xPos = x + (my / maxYears) * w;
+
+      ctx.strokeStyle = 'rgba(212,168,67,0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xPos, y);
+      ctx.lineTo(xPos, y + h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function drawMilestoneLabels(x, y, w, h, maxAmount, maxYears, milestoneYears) {
+    for (var mi = 0; mi < results.length; mi++) {
+      var res = results[mi];
+      var colorIdx = Math.min(res.groupIndex, GROUP_COLORS.length - 1);
+      var c = GROUP_COLORS[colorIdx];
+
+      for (var i = 0; i < milestoneYears.length; i++) {
+        var my = milestoneYears[i];
+        if (my > res.years) continue;
+        var dataAtYear = null;
+        for (var k = 0; k < res.yearlyData.length; k++) {
+          if (res.yearlyData[k].year === my) {
+            dataAtYear = res.yearlyData[k];
+            break;
+          }
+        }
+        if (!dataAtYear) continue;
+
+        var xPos = x + (my / maxYears) * w;
+        var yPos = y + h - (dataAtYear.amount / maxAmount) * h;
+
+        if (yPos < y + 10) continue;
+
+        ctx.fillStyle = c.main;
+        ctx.beginPath();
+        ctx.arc(xPos, yPos, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(13,27,42,0.85)';
+        ctx.strokeStyle = c.main;
+        ctx.lineWidth = 1;
+
+        var labelText = formatMoneyShort(dataAtYear.amount);
+        var textWidth = ctx.measureText(labelText).width;
+        var boxW = textWidth + 12;
+        var boxH = 20;
+        var boxX = xPos - boxW / 2;
+        var boxY = yPos - boxH - 8;
+
+        if (boxY < y) boxY = yPos + 8;
+
+        ctx.beginPath();
+        roundRect(ctx, boxX, boxY, boxW, boxH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.main;
+        ctx.font = '10px "SF Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, xPos, boxY + boxH / 2);
+      }
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawCurve(x, y, w, h, maxAmount, maxYears, data, key, color, dashed, progress) {
+    var visibleCount = Math.max(1, Math.floor(data.length * progress));
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = dashed ? 2 : 2.5;
+    if (dashed) ctx.setLineDash([6, 4]);
+    else ctx.setLineDash([]);
+
+    ctx.beginPath();
+    for (var i = 0; i < visibleCount; i++) {
+      var d = data[i];
+      var px = x + (d.year / maxYears) * w;
+      var py = y + h - (d[key] / maxAmount) * h;
+
+      if (i === 0) {
+        ctx.moveTo(px, py);
+      } else {
+        var prev = data[i - 1];
+        var prevX = x + (prev.year / maxYears) * w;
+        var prevY = y + h - (prev[key] / maxAmount) * h;
+        var cpX = (prevX + px) / 2;
+        ctx.bezierCurveTo(cpX, prevY, cpX, py, px, py);
+      }
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawGradientFill(x, y, w, h, maxAmount, maxYears, data, key, color, progress) {
+    var visibleCount = Math.max(1, Math.floor(data.length * progress));
+
+    ctx.beginPath();
+    var firstPx = x + (data[0].year / maxYears) * w;
+    ctx.moveTo(firstPx, y + h);
+
+    for (var i = 0; i < visibleCount; i++) {
+      var d = data[i];
+      var px = x + (d.year / maxYears) * w;
+      var py = y + h - (d[key] / maxAmount) * h;
+
+      if (i === 0) {
+        ctx.lineTo(px, py);
+      } else {
+        var prev = data[i - 1];
+        var prevX = x + (prev.year / maxYears) * w;
+        var prevY = y + h - (prev[key] / maxAmount) * h;
+        var cpX = (prevX + px) / 2;
+        ctx.bezierCurveTo(cpX, prevY, cpX, py, px, py);
+      }
+    }
+
+    var lastVisible = data[visibleCount - 1];
+    var lastPx = x + (lastVisible.year / maxYears) * w;
+    ctx.lineTo(lastPx, y + h);
+    ctx.closePath();
+
+    var gradient = ctx.createLinearGradient(0, y, 0, y + h);
+    gradient.addColorStop(0, color.replace(')', ',0.2)').replace('rgb', 'rgba'));
+    gradient.addColorStop(1, color.replace(')', ',0.02)').replace('rgb', 'rgba'));
+
+    var hexToRgba = function(hex, alpha) {
+      var r = parseInt(hex.slice(1,3), 16);
+      var g = parseInt(hex.slice(3,5), 16);
+      var b = parseInt(hex.slice(5,7), 16);
+      return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+    };
+
+    var grad = ctx.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, hexToRgba(color, 0.18));
+    grad.addColorStop(1, hexToRgba(color, 0.01));
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  function renderLegend() {
+    var container = document.getElementById('chartLegend');
+    var html = '';
+    for (var i = 0; i < results.length; i++) {
+      var res = results[i];
+      var colorIdx = Math.min(res.groupIndex, GROUP_COLORS.length - 1);
+      var c = GROUP_COLORS[colorIdx];
+      html += '<div class="legend-item">';
+      html += '<span class="legend-line" style="background:' + c.main + '"></span>';
+      html += c.name + '（复利）</div>';
+      if (res.hasMonthly) {
+        html += '<div class="legend-item">';
+        html += '<span class="legend-line dashed" style="color:' + c.main + '"></span>';
+        html += c.name + '（仅本金）</div>';
+      }
+    }
+    container.innerHTML = html;
+  }
+
+  function handleCanvasHover(e) {
+    if (results.length === 0) return;
+
+    var rect = canvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    var my = e.clientY - rect.top;
+
+    var w = rect.width;
+    var h = rect.height;
+    var plotX = chartPadding.left;
+    var plotY = chartPadding.top;
+    var plotW = w - chartPadding.left - chartPadding.right;
+    var plotH = h - chartPadding.top - chartPadding.bottom;
+
+    if (mx < plotX || mx > plotX + plotW || my < plotY || my > plotY + plotH) {
+      tooltip.classList.remove('visible');
+      return;
+    }
+
+    var maxYears = 0;
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].years > maxYears) maxYears = results[i].years;
+    }
+
+    var hoverYear = Math.round(((mx - plotX) / plotW) * maxYears);
+    if (hoverYear < 0) hoverYear = 0;
+    if (hoverYear > maxYears) hoverYear = maxYears;
+
+    var maxAmount = 0;
+    for (var i = 0; i < results.length; i++) {
+      var last = results[i].yearlyData[results[i].yearlyData.length - 1];
+      if (last.amount > maxAmount) maxAmount = last.amount;
+      if (last.principalOnly > maxAmount) maxAmount = last.principalOnly;
+    }
+    maxAmount = maxAmount * 1.1;
+
+    drawChart(1);
+
+    var crossX = plotX + (hoverYear / maxYears) * plotW;
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(crossX, plotY);
+    ctx.lineTo(crossX, plotY + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    var tooltipHtml = '<div class="tooltip-title">第 ' + hoverYear + ' 年</div>';
+    for (var i = 0; i < results.length; i++) {
+      var res = results[i];
+      var colorIdx = Math.min(res.groupIndex, GROUP_COLORS.length - 1);
+      var c = GROUP_COLORS[colorIdx];
+      var dataAtYear = null;
+      for (var k = 0; k < res.yearlyData.length; k++) {
+        if (res.yearlyData[k].year === hoverYear) {
+          dataAtYear = res.yearlyData[k];
+          break;
+        }
+      }
+      if (!dataAtYear) continue;
+
+      var dotY = plotY + plotH - (dataAtYear.amount / maxAmount) * plotH;
+      ctx.fillStyle = c.main;
+      ctx.beginPath();
+      ctx.arc(crossX, dotY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      tooltipHtml += '<div class="tooltip-row">';
+      tooltipHtml += '<span><span class="tooltip-color" style="background:' + c.main + '"></span>' + c.name + '</span>';
+      tooltipHtml += '<span style="font-family:monospace;font-weight:700;">' + formatMoneyShort(dataAtYear.amount) + '</span>';
+      tooltipHtml += '</div>';
+
+      if (res.hasMonthly) {
+        tooltipHtml += '<div class="tooltip-row" style="opacity:0.6;">';
+        tooltipHtml += '<span>  仅本金</span>';
+        tooltipHtml += '<span style="font-family:monospace;">' + formatMoneyShort(dataAtYear.principalOnly) + '</span>';
+        tooltipHtml += '</div>';
+      }
+    }
+
+    tooltip.innerHTML = tooltipHtml;
+    tooltip.classList.add('visible');
+
+    var tx = mx + 16;
+    var ty = my - 10;
+    if (tx + 200 > w) tx = mx - 200;
+    if (ty < 0) ty = 10;
+    tooltip.style.left = tx + 'px';
+    tooltip.style.top = ty + 'px';
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
